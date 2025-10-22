@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Video Deepfake Detector</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #e6f0ff;
+            color: #003366;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 30px;
+        }
+        .upload-box {
+            border: 2px dashed #0066cc;
+            border-radius: 10px;
+            padding: 40px;
+            width: 500px;
+            background: #ffffff;
+            text-align: center;
+            position: relative;
+        }
+        .upload-box.dragover {
+            border-color: #004080;
+            background: #f0f8ff;
+        }
+        input[type="file"] {
+            display: none;
+        }
+        label {
+            display: inline-block;
+            background-color: #007bff;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            margin-bottom: 20px;
+        }
+        video {
+            margin-top: 20px;
+            max-width: 100%;
+        }
+        button {
+            margin-top: 20px;
+            padding: 10px 20px;
+            background-color: #0056b3;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        .hidden {
+            display: none;
+        }
+        .result {
+            margin-top: 20px;
+            font-size: 24px;
+        }
+        .FAKE {
+            color: red;
+            font-weight: bold;
+        }
+        .REAL {
+            color: blue;
+            font-weight: bold;
+        }
+        table {
+            margin-top: 40px;
+            border-collapse: collapse;
+            width: 90%;
+        }
+        th, td {
+            border: 1px solid #ccc;
+            padding: 10px;
+            text-align: center;
+        }
+        th {
+            background-color: #cce0ff;
+        }
+        .delete-button {
+            background-color: #cc0000;
+            color: white;
+            padding: 5px 10px;
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <h1>🎥 Deepfake Video Detector</h1>
+    <form method="POST" enctype="multipart/form-data">
+        <div class="upload-box" id="drop-area"ondragover="handleDragOver(event)"
+        ondragleave="handleDragLeave(event)"
+        ondrop="handleDrop(event)">
+            <input type="file" name="video" id="fileInput" accept="video/*" onchange="handleFileUpload(event)">
+            <label for="fileInput" id="upload-label">Upload Video</label>
+            <div id="preview-container" class="hidden">
+                <p><strong>Selected:</strong> <span id="filename-display"></span></p>
+                <video id="preview" controls>
+                    <source id="video-source" src="" type="video/mp4">
+                    Your browser does not support the video tag.
+                </video>
+                <button type="submit" id="predictBtn">Predict</button>
+            </div>
+        </div>
+    </form>
+
+    {% if result %}
+    <div class="result">
+        <span class="{{ result }}">Result: {{ result }}</span><br>
+        <small>Confidence: {{ confidence | round(2) }}</small>
+    </div>
+    {% endif %}
+
+    {% if uploaded_videos %}
+    <h2>📁 Uploaded Videos</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Video Name</th>
+                <th>Preview</th>
+                <th>Prediction</th>
+                <th>Confidence</th>
+                <th>Delete</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for video, pred, conf in uploaded_videos %}
+            <tr>
+                <td>{{ video }}</td>
+                <td>
+                    <video width="200" controls>
+                        <source src="{{ url_for('static', filename='uploads/' ~ video) }}" type="video/mp4">
+                    </video>
+                </td>
+                <td><span class="{{ pred }}">{{ pred }}</span></td>
+                <td>{{ conf | round(2) if conf is not none else 'N/A' }}</td>
+                <td>
+                    <form method="POST" action="/delete" style="margin:0">
+                        <input type="hidden" name="filename" value="{{ video }}">
+                        <button type="submit" class="delete-button">Delete</button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% endif %}
+
+    <script>
+        const fileInput = document.getElementById('fileInput');
+        const previewContainer = document.getElementById('preview-container');
+        const previewVideoEl = document.getElementById('preview');
+        const videoSource = document.getElementById('video-source');
+        const filenameDisplay = document.getElementById('filename-display');
+
+        function handleFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            filenameDisplay.textContent = file.name;
+            videoSource.src = URL.createObjectURL(file);
+            previewVideoEl.load();
+            previewContainer.classList.remove('hidden');
+        }
+        function handleDragOver(e) {
+        e.preventDefault();
+        document.getElementById('drop-area').classList.add('dragover');
+    }
+
+    function handleDragLeave(e) {
+        e.preventDefault();
+        document.getElementById('drop-area').classList.remove('dragover');
+    }
+
+    function handleDrop(e) {
+        e.preventDefault();
+        document.getElementById('drop-area').classList.remove('dragover');
+        const file = e.dataTransfer.files[0];
+        if (file && file.type.startsWith('video/')) {
+            fileInput.files = e.dataTransfer.files;
+            handleFileUpload({ target: { files: e.dataTransfer.files } });
+        }
+    }
+    </script>
+</body>
+</html>
